@@ -400,7 +400,7 @@ function initBackToTop() {
   });
 }
 
-/* 11. Contact Form Validation & Formspree AJAX Submission
+/* 11. Contact Form Validation & FormSubmit AJAX Submission
    ========================================================================== */
 function initContactForm() {
   const form = document.getElementById('contactForm');
@@ -480,33 +480,32 @@ function initContactForm() {
     }
 
     const actionUrl = form.getAttribute('action') || '';
-    if (actionUrl.includes('YOUR_FORM_ID')) {
-      statusEl.textContent = 'Formspree endpoint not configured yet. Replace YOUR_FORM_ID in index.html.';
-      statusEl.classList.add('is-error');
-      return;
-    }
+    const ajaxUrl = actionUrl.startsWith('https://formsubmit.co/') && !actionUrl.includes('/ajax/')
+      ? actionUrl.replace('https://formsubmit.co/', 'https://formsubmit.co/ajax/')
+      : actionUrl;
 
     submitBtn.disabled = true;
     const originalText = submitBtn.textContent;
     submitBtn.textContent = 'Sending...';
 
     try {
-      const res = await fetch(actionUrl, {
+      const res = await fetch(ajaxUrl, {
         method: 'POST',
         body: new FormData(form),
         headers: { Accept: 'application/json' }
       });
 
-      if (res.ok) {
+      const data = await res.json().catch(() => null);
+      const isOk = res.ok && (!data || data.success !== 'false');
+
+      if (isOk) {
         form.reset();
-        statusEl.textContent = 'Thank you! Your message has been sent successfully.';
+        statusEl.textContent = 'Thank you! Your message has been sent to vishaldarji183@gmail.com.';
         statusEl.classList.add('is-success');
       } else {
-        const data = await res.json().catch(() => null);
         statusEl.textContent =
-          data && Array.isArray(data.errors) && data.errors.length
-            ? data.errors.map((e) => e.message).join(', ')
-            : 'Unable to send message right now. Please try again or email directly.';
+          (data && data.message) ||
+          'Unable to send message right now. Please try again or email vishaldarji183@gmail.com directly.';
         statusEl.classList.add('is-error');
       }
     } catch {
